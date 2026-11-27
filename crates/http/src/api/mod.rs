@@ -141,40 +141,31 @@ impl ManagementApi for Server {
                     ..
                 } = self.authenticate_headers(req, session).await?;
 
-                static SCHEMA_OSS_JSON: &[u8] =
-                    include_bytes!("../../../../resources/schema/schema_oss.json.gz");
-                const SCHEMA_OSS_HASH: &str =
-                    include_str!("../../../../resources/schema/schema_oss.json.sha256");
-
                 // SPDX-SnippetBegin
                 // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
                 // SPDX-License-Identifier: LicenseRef-SEL
                 #[cfg(feature = "enterprise")]
-                static SCHEMA_ENT_JSON: &[u8] =
+                static SCHEMA_JSON: &[u8] =
                     include_bytes!("../../../../resources/schema/schema.json.gz");
                 #[cfg(feature = "enterprise")]
-                const SCHEMA_ENT_HASH: &str =
+                const SCHEMA_HASH: &str =
                     include_str!("../../../../resources/schema/schema.json.sha256");
                 // SPDX-SnippetEnd
 
-                #[cfg(feature = "enterprise")]
-                let (schema_json, schema_hash): (&[u8], &str) = if self.is_enterprise_edition() {
-                    (SCHEMA_ENT_JSON, SCHEMA_ENT_HASH)
-                } else {
-                    (SCHEMA_OSS_JSON, SCHEMA_OSS_HASH)
-                };
-
                 #[cfg(not(feature = "enterprise"))]
-                let (schema_json, schema_hash): (&[u8], &str) =
-                    (SCHEMA_OSS_JSON, SCHEMA_OSS_HASH);
+                static SCHEMA_JSON: &[u8] =
+                    include_bytes!("../../../../resources/schema/schema_oss.json.gz");
+                #[cfg(not(feature = "enterprise"))]
+                const SCHEMA_HASH: &str =
+                    include_str!("../../../../resources/schema/schema_oss.json.sha256");
 
-                if path.get(1).is_some_and(|hash| hash == &schema_hash) {
-                    Ok(Resource::new("application/json", schema_json)
+                if path.get(1).is_some_and(|hash| hash == &SCHEMA_HASH) {
+                    Ok(Resource::new("application/json", SCHEMA_JSON)
                         .into_http_response()
                         .with_immutable_cache()
                         .with_header(CONTENT_ENCODING, "gzip"))
                 } else {
-                    Ok(HttpResponse::redirect(format!("/api/schema/{schema_hash}")))
+                    Ok(HttpResponse::redirect(format!("/api/schema/{SCHEMA_HASH}")))
                 }
             }
             "token" => {
