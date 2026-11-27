@@ -165,14 +165,13 @@ impl ManagementApi for Server {
                     }));
                 }
                 for h in Collector::collect_histograms(false) {
-                    let snap = h.snapshot();
                     let name = h.id().as_str();
                     if name.is_empty() { continue; }
                     out.push(serde_json::json!({
                         "@type": "Histogram",
                         "metric": name,
-                        "count": snap.count(),
-                        "sum": snap.sum(),
+                        "count": h.count(),
+                        "sum": h.sum(),
                         "nodeId": 0
                     }));
                 }
