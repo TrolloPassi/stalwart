@@ -26,6 +26,9 @@ use store::{
     },
 };
 
+pub const WEBUI_V2_URL: &str =
+    "https://github.com/TrolloPassi/webui/releases/download/v2/webui.zip";
+
 pub const ASN_IPV4: &str =
     "https://github.com/sapics/ip-location-db/releases/download/latest/origin-asn-ipv4.csv";
 pub const ASN_IPV6: &str =
@@ -62,9 +65,7 @@ async fn insert_safe_defaults(bp: &mut Bootstrap) -> trc::Result<()> {
                     description: "Stalwart Web Interface".to_string(),
                     enable: true,
                     #[cfg(not(feature = "dev_mode"))]
-                    resource_url:
-                        "https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip"
-                            .into(),
+                    resource_url: WEBUI_V2_URL.into(),
                     #[cfg(feature = "dev_mode")]
                     resource_url: "file://../webui/.ignore/webui.zip".into(),
                     url_prefix: Map::new(vec!["/admin".into(), "/account".into()]),

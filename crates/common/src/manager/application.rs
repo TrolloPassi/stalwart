@@ -11,6 +11,7 @@ use crate::{
         app_client::{
             APP_CLIENT_DOCUMENT, AppClientId, AppClientTemplate, app_base, normalize_url_prefix,
         },
+        defaults::WEBUI_V2_URL,
         fetch_resource,
     },
 };
@@ -350,7 +351,7 @@ impl WebApplicationManager {
         Self {
             base_path,
             blob_key: BlobHash::generate(format!("{}{}", APP_BLOB_PREFIX, app.id.id()).as_bytes()),
-            url: app.object.resource_url,
+            url: migrate_webui_url(app.object.resource_url),
             description: app.object.description,
             expiry: app.object.auto_update_interval.as_secs(),
             index_meta: IndexMeta::new(
@@ -853,6 +854,16 @@ fn meta_tag(placeholder: &str, content: &str) -> String {
     }
     meta.push('"');
     meta
+}
+
+fn migrate_webui_url(url: String) -> String {
+    // Migrate any stalwartlabs/webui URL (old v1.x, /latest/, or upstream v2)
+    // to our fork's v2 URL which includes German translations.
+    if url.starts_with("https://github.com/stalwartlabs/webui/releases/") {
+        WEBUI_V2_URL.to_string()
+    } else {
+        url
+    }
 }
 
 fn scope_list<'x>(scopes: impl Iterator<Item = &'x String>) -> Option<String> {

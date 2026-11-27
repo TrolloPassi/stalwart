@@ -26,7 +26,7 @@ pub fn locale_or_default(name: &str) -> &'static Locale {
         return &ZH_TW_LOCALES;
     }
 
-    locale_by_language(language).unwrap_or(&EN_US_LOCALES)
+    locale_by_language(language).unwrap_or(&DE_DE_LOCALES)
 }
 
 #[cfg(all(test, stalwart_tests))]
