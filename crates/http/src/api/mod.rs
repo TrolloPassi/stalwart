@@ -133,6 +133,51 @@ impl ManagementApi for Server {
                 } = self.authenticate_headers(req, session).await?;
                 self.handle_account_request(&access_token).await
             }
+            "metrics" if path.get(1).copied() == Some("snapshot") => {
+                let HttpAuthenticated {
+                    in_flight: _in_flight,
+                    access_token,
+                    ..
+                } = self.authenticate_headers(req, session).await?;
+                access_token.enforce_permission(
+                    registry::schema::enums::Permission::SysMetricQuery,
+                )?;
+                use trc::Collector;
+                let mut out: Vec<serde_json::Value> = Vec::with_capacity(256);
+                for c in Collector::collect_counters(false) {
+                    let name = c.id().as_str();
+                    if name.is_empty() { continue; }
+                    out.push(serde_json::json!({
+                        "@type": "Counter",
+                        "metric": name,
+                        "count": c.value(),
+                        "nodeId": 0
+                    }));
+                }
+                for g in Collector::collect_gauges(false) {
+                    let name = g.id().as_str();
+                    if name.is_empty() { continue; }
+                    out.push(serde_json::json!({
+                        "@type": "Gauge",
+                        "metric": name,
+                        "count": g.get(),
+                        "nodeId": 0
+                    }));
+                }
+                for h in Collector::collect_histograms(false) {
+                    let snap = h.snapshot();
+                    let name = h.id().as_str();
+                    if name.is_empty() { continue; }
+                    out.push(serde_json::json!({
+                        "@type": "Histogram",
+                        "metric": name,
+                        "count": snap.count(),
+                        "sum": snap.sum(),
+                        "nodeId": 0
+                    }));
+                }
+                Ok(JsonResponse::new(out).no_cache().into_http_response())
+            }
             "schema" => {
                 // Authenticate request
                 let HttpAuthenticated {
